@@ -59,7 +59,7 @@ class ConsumeMessagesCommand extends Command
             $consumer = new RabbitMQConsumer($consumerConfig->toArray());
 
             $consumer->consume(
-                $queueType,
+                $queueConfig['name'],
                 function (Message $message) use ($queueType) {
                     $this->processMessage($message, $queueType);
                 },

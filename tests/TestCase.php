@@ -74,11 +74,5 @@ abstract class TestCase extends Orchestra
                 'support' => 'whatsapp.support',
             ],
         ]);
-
-        $app['config']->set('messaging.job_mapping', [
-            'email' => \Infoesportes\Messaging\Laravel\Jobs\ProcessEmailJob::class,
-            'sms' => \Infoesportes\Messaging\Laravel\Jobs\ProcessSMSJob::class,
-            'whatsapp' => \Infoesportes\Messaging\Laravel\Jobs\ProcessWhatsAppJob::class,
-        ]);
     }
 }
