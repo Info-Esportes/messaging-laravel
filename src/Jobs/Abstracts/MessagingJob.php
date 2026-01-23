@@ -6,9 +6,8 @@ namespace Infoesportes\Messaging\Laravel\Jobs\Abstracts;
 
 use Illuminate\Support\Facades\Log;
 use Infoesportes\Messaging\Laravel\Constants\JobDispatchType;
-use Infoesportes\Messaging\Laravel\Contracts\MessagingJob as ContractsMessagingJob;
 
-abstract class MessagingJob implements ContractsMessagingJob
+abstract class MessagingJob
 {
 
     /**
@@ -20,16 +19,7 @@ abstract class MessagingJob implements ContractsMessagingJob
             'class' => static::class,
         ]);
 
-        switch ($this->getJobType()) {
-            case JobDispatchType::CONSUMER:
-                $this->consume();
-                break;
-            case JobDispatchType::PUBLISHER:
-                $this->publish();
-                break;
-            default:
-                throw new \Exception('Invalid job type: ' . $this->getJobType());
-        }
+        $this->publish();
 
         Log::info('message processed successfully', [
             'class' => static::class,
@@ -40,19 +30,6 @@ abstract class MessagingJob implements ContractsMessagingJob
     public function publish(): void
     {
         throw new \Exception('Publish method not implemented.');
-    }
-
-    public function consume(): void
-    {
-        throw new \Exception('Consume method not implemented.');
-    }
-
-    /**
-     * @return "publisher"|"consumer" 
-     */
-    protected function getJobType(): string
-    {
-        throw new \Exception('getJobType method not implemented.');
     }
 
 
