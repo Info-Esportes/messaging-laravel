@@ -23,7 +23,7 @@ return [
         'name' => env('RABBITMQ_EXCHANGE', 'messages.topic'),
         'type' => 'topic',
         'passive' => false,
-        'durable' => true,
+        'durable' => env('RABBITMQ_EXCHANGE_DURABLE', true),
         'auto_delete' => false,
     ],
 
@@ -96,9 +96,9 @@ return [
     | Map routing key prefixes to Laravel job classes
     */
     'job_mapping' => [
-        'email' => \Infoesportes\Messaging\Laravel\Jobs\ProcessEmailJob::class,
-        'sms' => \Infoesportes\Messaging\Laravel\Jobs\ProcessSMSJob::class,
-        'whatsapp' => \Infoesportes\Messaging\Laravel\Jobs\ProcessWhatsAppJob::class,
+        'email' => "", // \Infoesportes\Messaging\Laravel\Jobs\ProcessEmailJob::class,
+        'sms' => "", //\Infoesportes\Messaging\Laravel\Jobs\ProcessSMSJob::class,
+        'whatsapp' => "" // \Infoesportes\Messaging\Laravel\Jobs\ProcessWhatsAppJob::class,
     ],
 
     /*

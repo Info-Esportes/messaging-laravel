@@ -2,15 +2,16 @@
 
 namespace Infoesportes\Messaging\Laravel;
 
-use Infoesportes\Messaging\RabbitMQ\Core\Message;
-use Infoesportes\Messaging\RabbitMQ\Core\MessageFactory;
-use Infoesportes\Messaging\RabbitMQ\Core\MessagePriority;
-use Infoesportes\Messaging\RabbitMQ\Publisher\PublisherConfig;
-use Infoesportes\Messaging\RabbitMQ\Publisher\RabbitMQPublisher;
+use InfoEsportes\Messaging\Core\MessageFactory;
+use InfoEsportes\Messaging\Core\MessagePriority;
+use InfoEsportes\Messaging\Publisher\PublisherConfig;
+use InfoEsportes\Messaging\Publisher\RabbitMQPublisher;
 
 class Messaging
 {
     protected ?RabbitMQPublisher $publisher = null;
+
+    protected ?PublisherConfig $config = null;
 
     /**
      * Get or create the publisher instance.
@@ -18,18 +19,20 @@ class Messaging
     protected function getPublisher(): RabbitMQPublisher
     {
         if ($this->publisher === null) {
-            $config = new PublisherConfig(
-                host: config('messaging.rabbitmq.host'),
-                port: config('messaging.rabbitmq.port'),
-                user: config('messaging.rabbitmq.user'),
-                password: config('messaging.rabbitmq.password'),
-                vhost: config('messaging.rabbitmq.vhost'),
-                exchangeName: config('messaging.exchange.name'),
-                exchangeType: config('messaging.exchange.type'),
-                durable: config('messaging.exchange.durable', true)
+            $this->config = new PublisherConfig(
+                [
+                    "host" => config('messaging.rabbitmq.host'),
+                    "port" => config('messaging.rabbitmq.port'),
+                    "user" => config('messaging.rabbitmq.user'),
+                    "password" => config('messaging.rabbitmq.password'),
+                    "vhost" => config('messaging.rabbitmq.vhost'),
+                    "exchangeName" => config('messaging.exchange.name'),
+                    "exchangeType" => config('messaging.exchange.type'),
+                    "durable" => config('messaging.exchange.durable', true)
+                ]
             );
 
-            $this->publisher = new RabbitMQPublisher($config);
+            $this->publisher = new RabbitMQPublisher($this->config->toArray());
         }
 
         return $this->publisher;
@@ -40,14 +43,14 @@ class Messaging
      */
     public function publish(string $routingKey, array $data, array $options = []): void
     {
-        $message = MessageFactory::createFromArray([
+        $message = MessageFactory::make($data['type'], [
             'routing_key' => $routingKey,
             'data' => $data,
-            'priority' => $options['priority'] ?? MessagePriority::NORMAL->value,
+            'priority' => $options['priority'] ?? MessagePriority::NORMAL,
             'headers' => $options['headers'] ?? [],
-        ]);
+        ], $data['source'] ?? 'laravel_app');
 
-        $this->getPublisher()->publish($message);
+        $this->getPublisher()->publish($this->config->getExchange(), $routingKey, $data, $message->getPriority());
     }
 
     /**
@@ -89,7 +92,7 @@ class Messaging
     public function close(): void
     {
         if ($this->publisher !== null) {
-            $this->publisher->close();
+            $this->publisher->disconnect();
             $this->publisher = null;
         }
     }

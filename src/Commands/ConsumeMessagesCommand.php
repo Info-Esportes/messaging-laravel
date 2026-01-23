@@ -3,10 +3,9 @@
 namespace Infoesportes\Messaging\Laravel\Commands;
 
 use Illuminate\Console\Command;
-use InfoEsportes\Messaging\Consumer\ConsumerConfig as ConsumerConsumerConfig;
-use Infoesportes\Messaging\RabbitMQ\Consumer\ConsumerConfig;
-use Infoesportes\Messaging\RabbitMQ\Consumer\RabbitMQConsumer;
-use Infoesportes\Messaging\RabbitMQ\Core\Message;
+use InfoEsportes\Messaging\Consumer\ConsumerConfig;
+use InfoEsportes\Messaging\Consumer\RabbitMQConsumer;
+use InfoEsportes\Messaging\Core\Message;
 
 class ConsumeMessagesCommand extends Command
 {
@@ -28,6 +27,7 @@ class ConsumeMessagesCommand extends Command
     public function handle(): int
     {
         $queueType = $this->argument('queue');
+
         $timeout = (int) $this->option('timeout');
 
         $queueConfig = config("messaging.queues.{$queueType}");
@@ -40,27 +40,31 @@ class ConsumeMessagesCommand extends Command
         $this->info("Starting consumer for queue: {$queueConfig['name']}");
 
         try {
-            $consumerConfig = new ConsumerConsumerConfig(
-                host: config('messaging.rabbitmq.host'),
-                port: config('messaging.rabbitmq.port'),
-                user: config('messaging.rabbitmq.user'),
-                password: config('messaging.rabbitmq.password'),
-                vhost: config('messaging.rabbitmq.vhost'),
-                exchangeName: config('messaging.exchange.name'),
-                exchangeType: config('messaging.exchange.type'),
-                queueName: $queueConfig['name'],
-                routingKeys: $queueConfig['routing_keys'],
-                durable: $queueConfig['durable'] ?? true,
-                queueArguments: $queueConfig['arguments'] ?? [],
-                prefetchCount: config('messaging.consumer.prefetch_count'),
-                consumerTag: config('messaging.consumer.consumer_tag')
+            $consumerConfig = new ConsumerConfig([
+                "host" => config('messaging.rabbitmq.host'),
+                "port" => config('messaging.rabbitmq.port'),
+                "user" => config('messaging.rabbitmq.user'),
+                "password" => config('messaging.rabbitmq.password'),
+                "vhost" => config('messaging.rabbitmq.vhost'),
+                "exchangeName" => config('messaging.exchange.name'),
+                "exchangeType" => config('messaging.exchange.type'),
+                "queueName" => $queueConfig['name'],
+                "routingKeys" => $queueConfig['routing_keys'],
+                "durable" => $queueConfig['durable'] ?? true,
+                "queueArguments" => $queueConfig['arguments'] ?? [],
+                "prefetchCount" => config('messaging.consumer.prefetch_count'),
+                "consumerTag" => config('messaging.consumer.consumer_tag')
+            ]);
+
+            $consumer = new RabbitMQConsumer($consumerConfig->toArray());
+
+            $consumer->consume(
+                $queueType,
+                function (Message $message) use ($queueType) {
+                    $this->processMessage($message, $queueType);
+                },
+                $timeout
             );
-
-            $consumer = new RabbitMQConsumer($consumerConfig);
-
-            $consumer->consume(function (Message $message) use ($queueType) {
-                $this->processMessage($message, $queueType);
-            }, $timeout);
 
             $this->info('Consumer stopped gracefully');
             return self::SUCCESS;
@@ -77,8 +81,6 @@ class ConsumeMessagesCommand extends Command
     protected function processMessage(Message $message, string $queueType): void
     {
         try {
-            $data = json_decode($message->getBody(), true);
-
             if (json_last_error() !== JSON_ERROR_NONE) {
                 $this->error("Invalid JSON in message: " . json_last_error_msg());
                 return;
@@ -91,10 +93,10 @@ class ConsumeMessagesCommand extends Command
                 return;
             }
 
-            $this->line("Processing message from routing key: {$message->getRoutingKey()}");
+            $this->line("Processing message from routing key: {$message->getType()}");
 
             // Dispatch Laravel job to Redis/Database queue (monitored by Horizon)
-            dispatch(new $jobClass($data, $message->getRoutingKey()))
+            dispatch(new $jobClass($message->getData(), $message->getType()))
                 ->onConnection(config('messaging.queue_connection'))
                 ->onQueue(config('messaging.queue_name'));
 
