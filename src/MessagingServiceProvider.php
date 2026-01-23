@@ -3,7 +3,6 @@
 namespace Infoesportes\Messaging\Laravel;
 
 use Illuminate\Support\ServiceProvider;
-use Infoesportes\Messaging\Laravel\Commands\ConsumeMessagesCommand;
 
 class MessagingServiceProvider extends ServiceProvider
 {
@@ -31,10 +30,6 @@ class MessagingServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__ . '/config/messaging.php' => config_path('messaging.php'),
             ], 'messaging-config');
-
-            $this->commands([
-                ConsumeMessagesCommand::class,
-            ]);
         }
     }
 }
